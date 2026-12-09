@@ -51,20 +51,17 @@ PS: If you want to install the extension, **PLEASE READ THE INSTALL DESCRIPTION!
 
 ## Install
 
-**IT IS IMPORTANT!**
-
-**IT IS IMPORTANT!**
-
-**IT IS IMPORTANT!**
-
-Before you use the extension, please install python and two python modules: `typst-sympy-calculator` and `Flask`.
-
-Install **Python** in [Python.org](https://www.python.org/), and then install **NECESSARY modules** by running:
+Install Python and the required packages in the interpreter configured for this extension. A dedicated virtual environment is recommended.
 
 ```sh
-pip install typst-sympy-calculator
-pip install Flask
+python3 -m pip install --upgrade typst-sympy-calculator Flask
 ```
+
+On Windows use `python` instead of `python3`, if that is your configured interpreter. To use a virtual environment, set the extension's platform-specific Python path in VS Code Settings to its Python executable.
+
+The extension does not automatically install or update Python packages. After changing dependencies or the configured interpreter, reload the VS Code window. If startup fails, the **Typst Sympy Calculator** Output channel contains the Python diagnostic messages.
+
+The extension requires a trusted workspace because calculator features can execute Python from imported Typst documents. Only trust files and workspaces you know.
 
 Then import the typst template file [`typst-sympy-calculator.typ`](https://github.com/OrangeX4/typst-sympy-calculator.typ) into your typst file. It will be like:
 

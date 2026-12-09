@@ -9,12 +9,17 @@ const os = require('os')
 const platform = os.platform()
 let py
 let is_init = false
+let stopping = false
 
 /**
  * @param {vscode.ExtensionContext} context
 */
 function activate(context) {
-    const { exec, spawn } = require('child_process')
+    if (!vscode.workspace.isTrusted) {
+        return
+    }
+
+    const { spawn } = require('child_process')
     const http = require('http')
 
     const port = 7396
@@ -36,35 +41,35 @@ function activate(context) {
             return
     }
 
-    // run auto update
-    exec(python_path + ' -m pip install --upgrade typst-sympy-calculator', (err, stdout, stderr) => {
-        
-        if (err) {
-            console.log(err)
-        }
-        
-        if (stderr) {
-            console.log(stderr)
-        }
-        
-        if (stdout) {
-            console.log(stdout)
-        }
-    })
-    
-    // run server
+    // The configured interpreter owns its dependencies. Do not mutate it
+    // automatically, especially when activating from a workspace.
+    const output = vscode.window.createOutputChannel('Typst Sympy Calculator')
+    context.subscriptions.push(output)
+
+    stopping = false
+    const startupFailed = () => {
+        vscode.window.showErrorMessage(
+            'Typst Sympy Calculator could not start. Install typst-sympy-calculator and Flask in the configured Python interpreter, then reload the window.',
+            'Show Output'
+        ).then(choice => {
+            if (choice === 'Show Output') {
+                output.show()
+            }
+        })
+    }
+
     py = spawn(python_path, [context.asAbsolutePath("server.py")])
-
-    py.on('error', (err) => {
-        console.log(err)
-        vscode.window.showErrorMessage('Running python failed... Please read the guide and make sure you have install "python", "typst-sympy-calculator" and "Flask"')
+    py.stdout.on('data', data => output.append(data.toString()))
+    py.stderr.on('data', data => output.append(data.toString()))
+    py.on('error', err => {
+        output.appendLine(err.message)
+        if (!stopping) startupFailed()
     })
-
-    py.on('exit', (code) => {
-        console.log(`Exit Code: ${code}`)
-        vscode.window.showErrorMessage('Running python failed... Please make sure you have "typst-sympy-calculator >= 0.4.2" and "Flask"')
-        vscode.window.showErrorMessage('You can update it by "pip install --upgrade typst-sympy-calculator" and reboot your computer')
+    py.on('exit', code => {
+        output.appendLine(`Exit code: ${code}`)
+        if (!stopping) startupFailed()
     })
+    context.subscriptions.push({ dispose: deactivate })
 
     function base64(s) {
         return Buffer.from(s).toString('base64')
@@ -374,7 +379,8 @@ exports.activate = activate
 
 // this method is called when your extension is deactivated
 function deactivate() {
-    py.kill()
+    stopping = true
+    if (py && !py.killed) py.kill()
 }
 
 module.exports = {
