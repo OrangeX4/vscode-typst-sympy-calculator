@@ -9,6 +9,7 @@ const os = require('os')
 const platform = os.platform()
 let py
 let is_init = false
+let stopping = false
 
 /**
  * @param {vscode.ExtensionContext} context
@@ -45,7 +46,7 @@ function activate(context) {
     const output = vscode.window.createOutputChannel('Typst Sympy Calculator')
     context.subscriptions.push(output)
 
-    let stopping = false
+    stopping = false
     const startupFailed = () => {
         vscode.window.showErrorMessage(
             'Typst Sympy Calculator could not start. Install typst-sympy-calculator and Flask in the configured Python interpreter, then reload the window.',
@@ -68,12 +69,7 @@ function activate(context) {
         output.appendLine(`Exit code: ${code}`)
         if (!stopping) startupFailed()
     })
-    context.subscriptions.push({
-        dispose() {
-            stopping = true
-            if (py && !py.killed) py.kill()
-        }
-    })
+    context.subscriptions.push({ dispose: deactivate })
 
     function base64(s) {
         return Buffer.from(s).toString('base64')
@@ -383,6 +379,7 @@ exports.activate = activate
 
 // this method is called when your extension is deactivated
 function deactivate() {
+    stopping = true
     if (py && !py.killed) py.kill()
 }
 
