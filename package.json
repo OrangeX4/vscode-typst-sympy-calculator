@@ -6,7 +6,7 @@
     "icon": "icon.png",
     "version": "0.5.1",
     "engines": {
-        "vscode": "^1.46.0"
+        "vscode": "^1.57.0"
     },
     "categories": [
         "Data Science",
@@ -32,17 +32,20 @@
                     "vscode-typst-sympy-calculator.windows": {
                         "type": "string",
                         "default": "python",
-                        "description": "Path of python for Windows."
+                        "description": "Path of python for Windows.",
+                        "scope": "application"
                     },
                     "vscode-typst-sympy-calculator.linux": {
                         "type": "string",
                         "default": "python3",
-                        "description": "Path of python for Linux."
+                        "description": "Path of python for Linux.",
+                        "scope": "application"
                     },
                     "vscode-typst-sympy-calculator.macos": {
                         "type": "string",
                         "default": "python3",
-                        "description": "Path of python for Mac OS."
+                        "description": "Path of python for Mac OS.",
+                        "scope": "application"
                     }
                 }
             }
@@ -164,5 +167,11 @@
         "type": "git",
         "url": "https://github.com/OrangeX4/vscode-typst-sympy-calculator"
     },
-    "homepage": "https://orangex4.cool"
+    "homepage": "https://orangex4.cool",
+    "capabilities": {
+        "untrustedWorkspaces": {
+            "supported": false,
+            "description": "Calculator features can execute Python from trusted Typst documents."
+        }
+    }
 }
