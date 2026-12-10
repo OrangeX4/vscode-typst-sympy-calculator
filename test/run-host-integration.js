@@ -15,7 +15,8 @@ async function main() {
             extensionDevelopmentPath: path.resolve(__dirname, '..'),
             extensionTestsPath: path.resolve(__dirname, 'host-integration.js'),
             extensionTestsEnv: {
-                TYPST_CALCULATOR_PYTHON: process.env.TYPST_CALCULATOR_PYTHON
+                TYPST_CALCULATOR_PYTHON: process.env.TYPST_CALCULATOR_PYTHON,
+                EXPECTED_CORE_VERSION: process.env.EXPECTED_CORE_VERSION || '0.7.0'
             },
             launchArgs: [
                 workspace,

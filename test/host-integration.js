@@ -29,7 +29,7 @@ async function run() {
     await extension.activate()
     await waitFor(async () => {
         const response = await fetch('http://127.0.0.1:7396/version')
-        return (await response.json()).data === '0.7.0'
+        return (await response.json()).data === (process.env.EXPECTED_CORE_VERSION || '0.7.0')
     }, 'The extension did not start the exact candidate backend')
 
     const fixture = vscode.Uri.joinPath(vscode.workspace.workspaceFolders[0].uri, 'fixture.typ')
@@ -44,7 +44,7 @@ async function run() {
     await vscode.commands.executeCommand('vscode-typst-sympy-calculator.equal')
     await waitFor(() => document.lineAt(1).text === '$exp(0) = 1$',
         'The real VS Code command did not insert the expected exp result')
-    console.log('Real VS Code extension host + Python 0.7.0 wheel integration passed')
+    console.log('Real VS Code extension host + Python backend integration passed')
 }
 
 module.exports = { run }
