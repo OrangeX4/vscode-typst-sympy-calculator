@@ -1,0 +1,97 @@
+name: Publish VS Code extension
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact extension release version (must match package.json)
+        required: true
+        type: string
+      core_version:
+        description: Exact publicly released PyPI core version
+        required: true
+        type: string
+        default: '0.7.0'
+      publish:
+        description: Publish the tested VSIX (false builds only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketplace-release-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check release versions and install the publicly released core
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          EXPECTED_CORE_VERSION: ${{ inputs.core_version }}
+        run: |
+          node -e 'const assert = require("node:assert/strict"); const stable = /^[0-9]+\.[0-9]+\.[0-9]+$/; assert.match(process.env.RELEASE_VERSION, stable); assert.match(process.env.EXPECTED_CORE_VERSION, stable); assert.equal(require("./package.json").version, process.env.RELEASE_VERSION)'
+          python -m venv "$RUNNER_TEMP/calculator-venv"
+          "$RUNNER_TEMP/calculator-venv/bin/python" -m pip install --index-url https://pypi.org/simple "typst-sympy-calculator==$EXPECTED_CORE_VERSION" Flask
+          "$RUNNER_TEMP/calculator-venv/bin/python" - <<'PY'
+          import os
+          from importlib.metadata import version
+          from TypstCalculatorServer import VERSION
+          assert version('typst-sympy-calculator') == VERSION == os.environ['EXPECTED_CORE_VERSION']
+          PY
+      - name: Test startup and the live core in a real VS Code extension host
+        env:
+          EXPECTED_CORE_VERSION: ${{ inputs.core_version }}
+        run: |
+          node --check extension.js
+          node --test test/startup.test.js
+          npm install --prefix "$RUNNER_TEMP/vscode-test-tools" --no-audit --no-fund @vscode/test-electron@3.1.0
+          export VSCODE_TEST_ELECTRON="$RUNNER_TEMP/vscode-test-tools/node_modules/@vscode/test-electron"
+          export TYPST_CALCULATOR_PYTHON="$RUNNER_TEMP/calculator-venv/bin/python"
+          xvfb-run -a node test/run-host-integration.js
+      - name: Build the tested VSIX
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/vsix"
+          npx --yes @vscode/vsce@4.1.1 package --no-dependencies --out "$RUNNER_TEMP/vsix/vscode-typst-sympy-calculator-$RELEASE_VERSION.vsix"
+          unzip -t "$RUNNER_TEMP/vsix/"*.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vscode-extension
+          path: ${{ runner.temp }}/vsix/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.publish
+    needs: build
+    runs-on: ubuntu-22.04
+    environment:
+      name: marketplace
+      url: https://marketplace.visualstudio.com/items?itemName=OrangeX4.vscode-typst-sympy-calculator
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vscode-extension
+          path: dist/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Publish exact tested VSIX using Trusted Publishing
+        run: npx --yes @vscode/vsce@4.1.1 publish --oidc --packagePath dist/*.vsix
