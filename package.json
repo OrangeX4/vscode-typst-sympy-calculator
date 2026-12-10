@@ -4,7 +4,7 @@
     "publisher": "OrangeX4",
     "description": "VS Code extension for Typst math calculating, includes Arithmetic, Calculous, Matrix, Custom Variances and Funcions by yourself",
     "icon": "icon.png",
-    "version": "0.5.1",
+    "version": "0.6.0",
     "engines": {
         "vscode": "^1.57.0"
     },

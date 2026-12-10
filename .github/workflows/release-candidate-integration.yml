@@ -1,0 +1,33 @@
+name: Release candidate integration
+on: [push, pull_request]
+jobs:
+  host:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: OrangeX4/typst-sympy-calculator
+          ref: 74a01b001f929a70bbd5bfcac63f40fc9f579d8e
+          path: candidate-core
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and install candidate wheel
+        run: |
+          python -m pip install build
+          python -m build --wheel --outdir "$RUNNER_TEMP/wheels" candidate-core
+          python -m venv "$RUNNER_TEMP/calculator-venv"
+          "$RUNNER_TEMP/calculator-venv/bin/python" -m pip install "$RUNNER_TEMP/wheels/"*.whl Flask
+      - name: Run actual VS Code integration with an isolated profile
+        run: |
+          npm install --prefix "$RUNNER_TEMP/vscode-test-tools" --no-audit --no-fund @vscode/test-electron@3.1.0
+          export VSCODE_TEST_ELECTRON="$RUNNER_TEMP/vscode-test-tools/node_modules/@vscode/test-electron"
+          export TYPST_CALCULATOR_PYTHON="$RUNNER_TEMP/calculator-venv/bin/python"
+          xvfb-run -a node test/run-host-integration.js
